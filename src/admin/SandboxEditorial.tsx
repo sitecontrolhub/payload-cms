@@ -35,13 +35,40 @@ export function SandboxEditorial() {
   const [applied, setApplied] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [checking, setChecking] = useState(false)
+  const [lastChecked, setLastChecked] = useState<Date>()
+  const [statusError, setStatusError] = useState(false)
+  const statusRequest = useRef<Promise<void> | null>(null)
+  const statusVersion = useRef(0)
   const frame = useRef<HTMLIFrameElement>(null)
   const preview = useRef<HTMLDivElement>(null)
   const report = (e: unknown) => setError(e instanceof Error ? e.message : 'Something went wrong.')
 
-  const getStatus = useCallback(async () => {
-    try { setStatus(await fetchJson<Status>('/api/sandbox-publish')) } catch { /* Status can be retried. */ }
+  const getStatus = useCallback(() => {
+    if (statusRequest.current) return statusRequest.current
+    const version = statusVersion.current
+    const request = fetchJson<Status>('/api/sandbox-publish')
+      .then((result) => {
+        if (version !== statusVersion.current) return
+        setStatus(result)
+        setStatusError(false)
+        setLastChecked(new Date())
+      })
+      .catch(() => {
+        if (version === statusVersion.current) setStatusError(true)
+      })
+      .finally(() => {
+        if (statusRequest.current === request) statusRequest.current = null
+      })
+    statusRequest.current = request
+    return request
   }, [])
+
+  async function checkStatus() {
+    setChecking(true)
+    setStatusError(false)
+    try { await getStatus() } finally { setChecking(false) }
+  }
   useEffect(() => { void getStatus() }, [getStatus])
   useEffect(() => {
     if (status?.state !== 'publishing') return
@@ -81,6 +108,11 @@ export function SandboxEditorial() {
     setBusy(true); setError('')
     try {
       const result = await fetchJson<{ state: Status['state']; revision: string; uncertain?: boolean }>('/api/sandbox-publish', { revision: draft.revision })
+      // Ignore checks that started before this publish was accepted.
+      statusVersion.current++
+      statusRequest.current = null
+      setLastChecked(undefined)
+      setStatusError(false)
       setStatus({ ...result, ready: true })
       if (result.uncertain) setError('Cloudflare has not confirmed the build yet. Check status before retrying.')
     } catch (e) { report(e); void getStatus() } finally { setBusy(false) }
@@ -93,15 +125,22 @@ export function SandboxEditorial() {
       <div className={styles.actions}>
         <button className={`${styles.action} ${styles.preview}`} type="button" disabled={busy || modified} onClick={openPreview}>Preview</button>
         <button className={`${styles.action} ${styles.publish}`} type="button" disabled={busy || modified || !applied || !status?.ready || status.state === 'publishing'} onClick={publish}>Publish</button>
-        <button className={`${styles.action} ${styles.status}`} type="button" disabled={busy} onClick={getStatus}>Check status</button>
+        <button className={`${styles.action} ${styles.status}`} type="button" disabled={busy || checking} onClick={checkStatus}>
+          {checking ? 'Checking…' : 'Check status'}
+        </button>
       </div>
       <p role="status" style={{ marginTop: 12 }}>
-        {modified ? 'Save your changes before previewing or publishing.' : status?.state === 'live' ?
+        {checking ? 'Checking the latest publish status…' : statusError ?
+          'Couldn’t check the status. Try Check status again.' : status?.state === 'live' ?
           'The last published version is live.' : status?.state === 'publishing' ?
-          'Publishing. The previous version stays live until the new build is ready.' :
+          'Still publishing. The previous version stays live until the new build is ready.' :
           status ? 'The new deployment has not been verified. You can check status or try again if the build stopped.' : 'Checking publishing status…'}
         {status && !status.ready ? ' Publishing is not configured yet.' : ''}
+        {lastChecked && !checking && !statusError && (
+          <small style={{ display: 'block' }}>Last checked at {lastChecked.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</small>
+        )}
       </p>
+      {modified ? <p>Save your changes before previewing or publishing.</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {draft && (
         <div ref={preview}>

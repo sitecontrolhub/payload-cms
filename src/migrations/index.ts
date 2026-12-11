@@ -1,6 +1,7 @@
 import * as migration_20260918_151419_initial from './20260918_151419_initial';
 import * as migration_20261211_064042_sandbox_agency_and_sites from './20261211_064042_sandbox_agency_and_sites';
 import * as migration_20261211_064805_sandbox_phone_field from './20261211_064805_sandbox_phone_field';
+import * as migration_20261211_141515_sandbox_homepage from './20261211_141515_sandbox_homepage';
 
 export const migrations = [
   {
@@ -16,6 +17,11 @@ export const migrations = [
   {
     up: migration_20261211_064805_sandbox_phone_field.up,
     down: migration_20261211_064805_sandbox_phone_field.down,
-    name: '20261211_064805_sandbox_phone_field'
+    name: '20261211_064805_sandbox_phone_field',
+  },
+  {
+    up: migration_20261211_141515_sandbox_homepage.up,
+    down: migration_20261211_141515_sandbox_homepage.down,
+    name: '20261211_141515_sandbox_homepage'
   },
 ];

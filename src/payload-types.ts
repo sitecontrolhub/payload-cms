@@ -196,9 +196,124 @@ export interface Site {
   agency: number | Agency;
   businessHours?: string | null;
   /**
-   * Pilot content only. Saving here does not update the Astro website yet.
+   * Saving does not update the website until the next Cloudflare build.
    */
   phoneNumber?: string | null;
+  page?: {
+    title?: string | null;
+    description?: string | null;
+    skipLabel?: string | null;
+    /**
+     * Leave empty to keep the original image.
+     */
+    favicon?: (number | null) | Media;
+  };
+  header?: {
+    brandShort?: string | null;
+    brandName?: string | null;
+    brandAria?: string | null;
+    brandLink?: string | null;
+    navAria?: string | null;
+    labLabel?: string | null;
+    labLink?: string | null;
+    contactLabel?: string | null;
+    contactLink?: string | null;
+    buttonLabel?: string | null;
+  };
+  hero?: {
+    eyebrow?: string | null;
+    headline?: string | null;
+    intro?: string | null;
+    buttonLabel?: string | null;
+    buttonLink?: string | null;
+    support?: string | null;
+    /**
+     * Leave empty to keep the original image.
+     */
+    image?: (number | null) | Media;
+    alt?: string | null;
+    figureLabel?: string | null;
+    caption?: string | null;
+    badgeTop?: string | null;
+    badgeBottom?: string | null;
+  };
+  ticker?: {
+    aria?: string | null;
+    first?: string | null;
+    second?: string | null;
+    third?: string | null;
+  };
+  stats?: {
+    aria?: string | null;
+    value1?: string | null;
+    label1?: string | null;
+    value2?: string | null;
+    label2?: string | null;
+    value3?: string | null;
+    label3?: string | null;
+  };
+  lab?: {
+    eyebrow?: string | null;
+    title?: string | null;
+    body?: string | null;
+  };
+  experiment1?: {
+    tag?: string | null;
+    title?: string | null;
+    body?: string | null;
+    /**
+     * Leave empty to keep the original image.
+     */
+    image?: (number | null) | Media;
+    alt?: string | null;
+    imageLabel?: string | null;
+    resultLabel?: string | null;
+    result?: string | null;
+  };
+  experiment2?: {
+    tag?: string | null;
+    title?: string | null;
+    body?: string | null;
+    /**
+     * Leave empty to keep the original image.
+     */
+    image?: (number | null) | Media;
+    alt?: string | null;
+    imageLabel?: string | null;
+    resultLabel?: string | null;
+    result?: string | null;
+  };
+  quote?: {
+    text?: string | null;
+    source?: string | null;
+  };
+  contact?: {
+    eyebrow?: string | null;
+    title?: string | null;
+    body?: string | null;
+    buttonLabel?: string | null;
+    /**
+     * Leave empty to keep the original image.
+     */
+    image?: (number | null) | Media;
+    alt?: string | null;
+  };
+  footer?: {
+    brandLine1?: string | null;
+    brandLine2?: string | null;
+    contactLabel?: string | null;
+    email?: string | null;
+    addressLabel?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    finePrint?: string | null;
+  };
+  buttonFeedback?: {
+    prefix?: string | null;
+    singular?: string | null;
+    plural?: string | null;
+    ending?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -345,6 +460,130 @@ export interface SitesSelect<T extends boolean = true> {
   agency?: T;
   businessHours?: T;
   phoneNumber?: T;
+  page?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        skipLabel?: T;
+        favicon?: T;
+      };
+  header?:
+    | T
+    | {
+        brandShort?: T;
+        brandName?: T;
+        brandAria?: T;
+        brandLink?: T;
+        navAria?: T;
+        labLabel?: T;
+        labLink?: T;
+        contactLabel?: T;
+        contactLink?: T;
+        buttonLabel?: T;
+      };
+  hero?:
+    | T
+    | {
+        eyebrow?: T;
+        headline?: T;
+        intro?: T;
+        buttonLabel?: T;
+        buttonLink?: T;
+        support?: T;
+        image?: T;
+        alt?: T;
+        figureLabel?: T;
+        caption?: T;
+        badgeTop?: T;
+        badgeBottom?: T;
+      };
+  ticker?:
+    | T
+    | {
+        aria?: T;
+        first?: T;
+        second?: T;
+        third?: T;
+      };
+  stats?:
+    | T
+    | {
+        aria?: T;
+        value1?: T;
+        label1?: T;
+        value2?: T;
+        label2?: T;
+        value3?: T;
+        label3?: T;
+      };
+  lab?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        body?: T;
+      };
+  experiment1?:
+    | T
+    | {
+        tag?: T;
+        title?: T;
+        body?: T;
+        image?: T;
+        alt?: T;
+        imageLabel?: T;
+        resultLabel?: T;
+        result?: T;
+      };
+  experiment2?:
+    | T
+    | {
+        tag?: T;
+        title?: T;
+        body?: T;
+        image?: T;
+        alt?: T;
+        imageLabel?: T;
+        resultLabel?: T;
+        result?: T;
+      };
+  quote?:
+    | T
+    | {
+        text?: T;
+        source?: T;
+      };
+  contact?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        body?: T;
+        buttonLabel?: T;
+        image?: T;
+        alt?: T;
+      };
+  footer?:
+    | T
+    | {
+        brandLine1?: T;
+        brandLine2?: T;
+        contactLabel?: T;
+        email?: T;
+        addressLabel?: T;
+        addressLine1?: T;
+        addressLine2?: T;
+        finePrint?: T;
+      };
+  buttonFeedback?:
+    | T
+    | {
+        prefix?: T;
+        singular?: T;
+        plural?: T;
+        ending?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

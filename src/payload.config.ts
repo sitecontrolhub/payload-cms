@@ -12,6 +12,7 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Agencies, Sites } from './collections/Sandbox'
 import { sandboxContact } from './endpoints/sandboxContact'
+import { sandboxHomepage } from './endpoints/sandboxHomepage'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -68,7 +69,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Media, Agencies, Sites],
-  endpoints: [sandboxContact],
+  endpoints: [sandboxContact, sandboxHomepage],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

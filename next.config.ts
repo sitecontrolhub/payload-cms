@@ -2,6 +2,8 @@ import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // Serialize build-time page collection so D1 emulation does not contend for SQLite.
+  experimental: { cpus: 1 },
   images: {
     localPatterns: [
       {

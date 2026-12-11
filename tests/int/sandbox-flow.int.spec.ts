@@ -44,8 +44,12 @@ beforeEach(() => {
   Object.assign(state, { json: '', etag: 0, post: 202, live: '' })
   vi.stubEnv('PAYLOAD_SANDBOX_READ_KEY', 'local-test-key')
   vi.stubEnv('PAYLOAD_SANDBOX_DEPLOY_HOOK', hook)
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    if (url === hook) return new Response('', { status: state.post })
+  vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
+    expect(options?.redirect).toBe('manual')
+    if (url === hook) return Response.json({
+      success: state.post === 202,
+      result: { build_uuid: '10000000-0000-1000-0000-000000000000' },
+    }, { status: state.post })
     if (url.startsWith(siteUrl)) return new Response('<meta name="sitecontrolhub-revision" content="' + state.live + '">')
     throw Error('Unexpected fetch')
   }))

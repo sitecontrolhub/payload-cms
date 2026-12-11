@@ -121,7 +121,10 @@ export const sandboxEditorial: Endpoint[] = [
       const state = live === release.snapshot.revision ? 'live' :
         !release.requestedAt ? 'not-verified' :
         Date.now() - release.requestedAt < 240000 ? 'publishing' : 'not-verified'
-      return reply({ state, ready: !!hookUrl(), revision: release.snapshot.revision })
+      return reply({
+        state, ready: !!hookUrl(), revision: release.snapshot.revision,
+        ...(state === 'publishing' ? { elapsedMs: Math.max(0, Date.now() - release.requestedAt) } : {}),
+      })
     },
   },
   {
@@ -159,7 +162,7 @@ export const sandboxEditorial: Endpoint[] = [
         const buildId = build.build_uuid
         if (response.ok && receipt.success === true &&
           typeof buildId === 'string' && /^[a-f0-9-]{36}$/i.test(buildId)) {
-          return reply({ state: 'publishing', revision: draft.revision, buildId }, 202)
+          return reply({ state: 'publishing', revision: draft.revision, buildId, elapsedMs: Date.now() - next.requestedAt }, 202)
         }
         await storage.put(storageKey, JSON.stringify(release), {
           onlyIf: { etagMatches: saved.etag },
@@ -167,7 +170,7 @@ export const sandboxEditorial: Endpoint[] = [
         return reply({ error: 'Cloudflare did not confirm a build (HTTP ' + response.status + '). The previous live version was not changed.' }, 502)
       } catch {
         // The request may have reached Cloudflare; retain the approved snapshot and expose uncertainty.
-        return reply({ state: 'publishing', revision: draft.revision, uncertain: true }, 202)
+        return reply({ state: 'publishing', revision: draft.revision, uncertain: true, elapsedMs: Date.now() - next.requestedAt }, 202)
       }
     },
   },

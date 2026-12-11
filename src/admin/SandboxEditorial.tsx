@@ -7,7 +7,12 @@ import styles from './sandboxEditorial.module.css'
 const siteOrigin = 'https://cms-test-site.tom-060.workers.dev'
 const protocol = 'sitecontrolhub:sandbox-preview:v1'
 type Snapshot = { revision: string; content: Record<string, Record<string, string>>; phoneNumber: string | null }
-type Status = { state: 'live' | 'publishing' | 'not-verified'; ready: boolean; revision: string }
+type Status = { state: 'live' | 'publishing' | 'not-verified'; ready: boolean; revision: string; elapsedMs?: number }
+
+function formatElapsed(ms: number) {
+  const seconds = Math.max(0, Math.floor(ms / 1000))
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
 
 async function fetchJson<T>(path: string, input?: unknown): Promise<T> {
   const response = await fetch(path, {
@@ -40,9 +45,20 @@ export function SandboxEditorial() {
   const [statusError, setStatusError] = useState(false)
   const statusRequest = useRef<Promise<void> | null>(null)
   const statusVersion = useRef(0)
+  const [elapsedMs, setElapsedMs] = useState(0)
+  const elapsedAnchor = useRef(0)
   const frame = useRef<HTMLIFrameElement>(null)
   const preview = useRef<HTMLDivElement>(null)
   const report = (e: unknown) => setError(e instanceof Error ? e.message : 'Something went wrong.')
+
+  const applyStatus = useCallback((result: Status) => {
+    if (result.state === 'publishing') {
+      const elapsed = result.elapsedMs ?? 0
+      elapsedAnchor.current = performance.now() - elapsed
+      setElapsedMs(elapsed)
+    }
+    setStatus(result)
+  }, [])
 
   const getStatus = useCallback(() => {
     if (statusRequest.current) return statusRequest.current
@@ -50,7 +66,7 @@ export function SandboxEditorial() {
     const request = fetchJson<Status>('/api/sandbox-publish')
       .then((result) => {
         if (version !== statusVersion.current) return
-        setStatus(result)
+        applyStatus(result)
         setStatusError(false)
         setLastChecked(new Date())
       })
@@ -62,7 +78,7 @@ export function SandboxEditorial() {
       })
     statusRequest.current = request
     return request
-  }, [])
+  }, [applyStatus])
 
   async function checkStatus() {
     setChecking(true)
@@ -70,6 +86,11 @@ export function SandboxEditorial() {
     try { await getStatus() } finally { setChecking(false) }
   }
   useEffect(() => { void getStatus() }, [getStatus])
+  useEffect(() => {
+    if (status?.state !== 'publishing') return
+    const timer = setInterval(() => setElapsedMs(performance.now() - elapsedAnchor.current), 250)
+    return () => clearInterval(timer)
+  }, [status?.state])
   useEffect(() => {
     if (status?.state !== 'publishing') return
     const timer = setInterval(() => void getStatus(), 10000)
@@ -107,13 +128,13 @@ export function SandboxEditorial() {
     if (!draft || !applied || modified) return
     setBusy(true); setError('')
     try {
-      const result = await fetchJson<{ state: Status['state']; revision: string; uncertain?: boolean }>('/api/sandbox-publish', { revision: draft.revision })
+      const result = await fetchJson<Omit<Status, 'ready'> & { uncertain?: boolean }>('/api/sandbox-publish', { revision: draft.revision })
       // Ignore checks that started before this publish was accepted.
       statusVersion.current++
       statusRequest.current = null
       setLastChecked(undefined)
       setStatusError(false)
-      setStatus({ ...result, ready: true })
+      applyStatus({ ...result, ready: true })
       if (result.uncertain) setError('Cloudflare has not confirmed the build yet. Check status before retrying.')
     } catch (e) { report(e); void getStatus() } finally { setBusy(false) }
   }
@@ -130,16 +151,15 @@ export function SandboxEditorial() {
         </button>
       </div>
       <p role="status" style={{ marginTop: 12 }}>
-        {checking ? 'Checking the latest publish status…' : statusError ?
-          'Couldn’t check the status. Try Check status again.' : status?.state === 'live' ?
+        {statusError ? 'Couldn’t check the status. Try Check status again.' : status?.state === 'live' ?
           'The last published version is live.' : status?.state === 'publishing' ?
-          'Still publishing. The previous version stays live until the new build is ready.' :
+          <><strong>Processing…</strong> <span aria-hidden="true" title="Time elapsed since Publish">{formatElapsed(elapsedMs)}</span></> :
           status ? 'The new deployment has not been verified. You can check status or try again if the build stopped.' : 'Checking publishing status…'}
         {status && !status.ready ? ' Publishing is not configured yet.' : ''}
-        {lastChecked && !checking && !statusError && (
-          <small style={{ display: 'block' }}>Last checked at {lastChecked.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</small>
-        )}
       </p>
+      {checking ? <p>Checking the latest publish status…</p> : lastChecked && !statusError ? (
+        <small style={{ display: 'block' }}>Last checked at {lastChecked.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</small>
+      ) : null}
       {modified ? <p>Save your changes before previewing or publishing.</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {draft && (

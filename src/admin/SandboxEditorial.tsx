@@ -1,0 +1,114 @@
+'use client'
+
+import { SaveButton, useFormFields, useFormModified } from '@payloadcms/ui'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+const siteOrigin = 'https://cms-test-site.tom-060.workers.dev'
+const protocol = 'sitecontrolhub:sandbox-preview:v1'
+type Snapshot = { revision: string; content: Record<string, Record<string, string>>; phoneNumber: string | null }
+type Status = { state: 'live' | 'publishing' | 'not-verified'; ready: boolean; revision: string }
+
+async function fetchJson<T>(path: string, input?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    cache: 'no-store',
+    credentials: 'same-origin',
+    headers: { 'X-Sandbox-Editor': '1', ...(input ? { 'Content-Type': 'application/json' } : {}) },
+    ...(input ? { method: 'POST', body: JSON.stringify(input) } : {}),
+  })
+  const data = await response.json() as T & { error?: string }
+  if (!response.ok) throw new Error(data.error ?? 'The request could not be completed.')
+  return data
+}
+
+export function SandboxSave() {
+  const slug = useFormFields(([fields]) => fields.slug?.value)
+  return <SaveButton label={slug === "crash-test-site" ? "Save Draft" : undefined} />
+}
+
+export function SandboxEditorial() {
+  const modified = useFormModified()
+  const [status, setStatus] = useState<Status>()
+  const [draft, setDraft] = useState<Snapshot>()
+  const [frameKey, setFrameKey] = useState(0)
+  const [applied, setApplied] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const frame = useRef<HTMLIFrameElement>(null)
+  const preview = useRef<HTMLDivElement>(null)
+  const report = (e: unknown) => setError(e instanceof Error ? e.message : 'Something went wrong.')
+
+  const getStatus = useCallback(async () => {
+    try { setStatus(await fetchJson<Status>('/api/sandbox-publish')) } catch { /* Status can be retried. */ }
+  }, [])
+  useEffect(() => { void getStatus() }, [getStatus])
+  useEffect(() => {
+    if (status?.state !== 'publishing') return
+    const timer = setInterval(() => void getStatus(), 10000)
+    return () => clearInterval(timer)
+  }, [status?.state, getStatus])
+
+  useEffect(() => {
+    if (!draft) return
+    const send = () => frame.current?.contentWindow?.postMessage({ type: protocol, snapshot: draft }, siteOrigin)
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== siteOrigin || event.source !== frame.current?.contentWindow) return
+      if (event.data?.type === protocol + ':ready') send()
+      if (event.data?.type === protocol + ':applied' && event.data.revision === draft.revision) setApplied(true)
+      if (event.data?.type === protocol + ':error') setError('Preview could not load. Reload it and try again.')
+    }
+    window.addEventListener('message', receive)
+    // Also retry briefly if the iframe loaded just before the message listener was attached.
+    const retry = setInterval(() => { if (!applied) send() }, 600)
+    const stop = setTimeout(() => {
+      clearInterval(retry)
+      if (!applied) setError('The preview did not load. Try Preview again.')
+    }, 12000)
+    return () => { window.removeEventListener('message', receive); clearInterval(retry); clearTimeout(stop) }
+  }, [draft, frameKey, applied])
+
+  async function openPreview() {
+    setBusy(true); setError(''); setApplied(false)
+    try {
+      const data = await fetchJson<{ snapshot: Snapshot }>('/api/sandbox-draft')
+      setDraft(data.snapshot); setFrameKey((key) => key + 1)
+    } catch (e) { report(e) } finally { setBusy(false) }
+  }
+
+  async function publish() {
+    if (!draft || !applied || modified) return
+    setBusy(true); setError('')
+    try {
+      const result = await fetchJson<{ state: Status['state']; revision: string }>('/api/sandbox-publish', { revision: draft.revision })
+      setStatus({ ...result, ready: true })
+    } catch (e) { report(e); void getStatus() } finally { setBusy(false) }
+  }
+
+  const buttonStyle = { padding: '8px 14px', border: '1px solid var(--theme-elevation-400)', borderRadius: 4 }
+  return (
+    <section aria-label="Sandbox publishing" style={{ margin: '8px 0 24px' }}>
+      <h3>Draft, preview &amp; publish</h3>
+      <p>Use <strong>Save Draft</strong> to save your draft. Changes do not go live until you publish them.</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <button style={buttonStyle} type="button" disabled={busy || modified} onClick={openPreview}>Preview</button>
+        <button style={buttonStyle} type="button" disabled={busy || modified || !applied || !status?.ready || status.state === 'publishing'} onClick={publish}>Publish</button>
+        <button style={buttonStyle} type="button" disabled={busy} onClick={getStatus}>Check status</button>
+      </div>
+      <p role="status" style={{ marginTop: 12 }}>
+        {modified ? 'Save your changes before previewing or publishing.' : status?.state === 'live' ?
+          'The last published version is live.' : status?.state === 'publishing' ?
+          'Publishing. The previous version stays live until the new build is ready.' :
+          status ? 'The new deployment has not been verified. You can check status or try again if the build stopped.' : 'Checking publishing status…'}
+        {status && !status.ready ? ' Publishing is not configured yet.' : ''}
+      </p>
+      {error ? <p role="alert">{error}</p> : null}
+      {draft && (
+        <div ref={preview}>
+          <p><strong>{modified ? 'Previous saved preview' : applied ? 'Private draft preview' : 'Loading draft preview…'}</strong></p>
+          <iframe key={frameKey} ref={frame} title="Private Crash Test homepage preview" src={siteOrigin + '/?cms-preview=1'}
+            sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer"
+            style={{ width: '100%', height: '70vh', border: '1px solid var(--theme-elevation-300)' }} />
+        </div>
+      )}
+    </section>
+  )
+}

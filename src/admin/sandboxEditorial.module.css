@@ -1,0 +1,77 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--button-border);
+  border-radius: 6px;
+  background: var(--button-bg);
+  color: var(--button-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.draft {
+  display: inline-flex;
+}
+
+.draft :global(button) {
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  color: #1e40af;
+  background: #dbeafe;
+  font-weight: 600;
+}
+
+.draft :global(button:not(:disabled):hover) {
+  color: #1e3a8a;
+  background: #bfdbfe;
+}
+
+.preview {
+  --button-bg: #f3e8ff;
+  --button-border: #7e22ce;
+  --button-text: #6b21a8;
+  --button-hover: #e9d5ff;
+}
+
+.publish {
+  --button-bg: #166534;
+  --button-border: #166534;
+  --button-text: #fff;
+  --button-hover: #14532d;
+}
+
+.status {
+  --button-bg: transparent;
+  --button-border: var(--theme-elevation-350);
+  --button-text: var(--theme-text);
+  --button-hover: var(--theme-elevation-100);
+}
+
+.action:not(:disabled):hover {
+  background: var(--button-hover);
+}
+
+.action:focus-visible,
+.draft :global(button:focus-visible) {
+  outline: 2px solid var(--theme-text);
+  outline-offset: 3px;
+}
+
+.action:disabled,
+.draft :global(button:disabled) {
+  border-color: var(--theme-elevation-300);
+  background: var(--theme-elevation-100);
+  color: var(--theme-text);
+  opacity: 0.65;
+  cursor: not-allowed;
+}

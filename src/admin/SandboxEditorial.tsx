@@ -2,6 +2,7 @@
 
 import { SaveButton, useFormFields, useFormModified } from '@payloadcms/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import styles from './sandboxEditorial.module.css'
 
 const siteOrigin = 'https://cms-test-site.tom-060.workers.dev'
 const protocol = 'sitecontrolhub:sandbox-preview:v1'
@@ -22,7 +23,8 @@ async function fetchJson<T>(path: string, input?: unknown): Promise<T> {
 
 export function SandboxSave() {
   const slug = useFormFields(([fields]) => fields.slug?.value)
-  return <SaveButton label={slug === "crash-test-site" ? "Save Draft" : undefined} />
+  if (slug !== 'crash-test-site') return <SaveButton />
+  return <span className={styles.draft}><SaveButton label="Save Draft" /></span>
 }
 
 export function SandboxEditorial() {
@@ -84,15 +86,14 @@ export function SandboxEditorial() {
     } catch (e) { report(e); void getStatus() } finally { setBusy(false) }
   }
 
-  const buttonStyle = { padding: '8px 14px', border: '1px solid var(--theme-elevation-400)', borderRadius: 4 }
   return (
     <section aria-label="Sandbox publishing" style={{ margin: '8px 0 24px' }}>
       <h3>Draft, preview &amp; publish</h3>
-      <p>Use <strong>Save Draft</strong> to save your draft. Changes do not go live until you publish them.</p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <button style={buttonStyle} type="button" disabled={busy || modified} onClick={openPreview}>Preview</button>
-        <button style={buttonStyle} type="button" disabled={busy || modified || !applied || !status?.ready || status.state === 'publishing'} onClick={publish}>Publish</button>
-        <button style={buttonStyle} type="button" disabled={busy} onClick={getStatus}>Check status</button>
+      <p>Start with <strong>Save Draft</strong>, then <strong>Preview</strong>. <strong>Publish</strong> makes the change live.</p>
+      <div className={styles.actions}>
+        <button className={`${styles.action} ${styles.preview}`} type="button" disabled={busy || modified} onClick={openPreview}>Preview</button>
+        <button className={`${styles.action} ${styles.publish}`} type="button" disabled={busy || modified || !applied || !status?.ready || status.state === 'publishing'} onClick={publish}>Publish</button>
+        <button className={`${styles.action} ${styles.status}`} type="button" disabled={busy} onClick={getStatus}>Check status</button>
       </div>
       <p role="status" style={{ marginTop: 12 }}>
         {modified ? 'Save your changes before previewing or publishing.' : status?.state === 'live' ?

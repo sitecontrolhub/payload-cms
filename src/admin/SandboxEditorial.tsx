@@ -41,7 +41,6 @@ export function SandboxEditorial() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [checking, setChecking] = useState(false)
-  const [lastChecked, setLastChecked] = useState<Date>()
   const [statusError, setStatusError] = useState(false)
   const statusRequest = useRef<Promise<void> | null>(null)
   const statusVersion = useRef(0)
@@ -68,7 +67,6 @@ export function SandboxEditorial() {
         if (version !== statusVersion.current) return
         applyStatus(result)
         setStatusError(false)
-        setLastChecked(new Date())
       })
       .catch(() => {
         if (version === statusVersion.current) setStatusError(true)
@@ -128,14 +126,12 @@ export function SandboxEditorial() {
     if (!draft || !applied || modified) return
     setBusy(true); setError('')
     try {
-      const result = await fetchJson<Omit<Status, 'ready'> & { uncertain?: boolean }>('/api/sandbox-publish', { revision: draft.revision })
+      const result = await fetchJson<Omit<Status, 'ready'>>('/api/sandbox-publish', { revision: draft.revision })
       // Ignore checks that started before this publish was accepted.
       statusVersion.current++
       statusRequest.current = null
-      setLastChecked(undefined)
       setStatusError(false)
       applyStatus({ ...result, ready: true })
-      if (result.uncertain) setError('Cloudflare has not confirmed the build yet. Check status before retrying.')
     } catch (e) { report(e); void getStatus() } finally { setBusy(false) }
   }
 
@@ -146,20 +142,20 @@ export function SandboxEditorial() {
       <div className={styles.actions}>
         <button className={`${styles.action} ${styles.preview}`} type="button" disabled={busy || modified} onClick={openPreview}>Preview</button>
         <button className={`${styles.action} ${styles.publish}`} type="button" disabled={busy || modified || !applied || !status?.ready || status.state === 'publishing'} onClick={publish}>Publish</button>
-        <button className={`${styles.action} ${styles.status}`} type="button" disabled={busy || checking} onClick={checkStatus}>
-          {checking ? 'Checking…' : 'Check status'}
-        </button>
       </div>
       <p role="status" style={{ marginTop: 12 }}>
-        {statusError ? 'Couldn’t check the status. Try Check status again.' : status?.state === 'live' ?
+        {checking ? 'Checking the publishing status…' : statusError ?
+          'Couldn’t check whether the update is live.' : status?.state === 'live' ?
           'The last published version is live.' : status?.state === 'publishing' ?
           <><strong>Processing…</strong> <span aria-hidden="true" title="Time elapsed since Publish">{formatElapsed(elapsedMs)}</span></> :
-          status ? 'The new deployment has not been verified. You can check status or try again if the build stopped.' : 'Checking publishing status…'}
+          status ? 'Couldn’t confirm whether the update is live.' : 'Checking publishing status…'}
         {status && !status.ready ? ' Publishing is not configured yet.' : ''}
       </p>
-      {checking ? <p>Checking the latest publish status…</p> : lastChecked && !statusError ? (
-        <small style={{ display: 'block' }}>Last checked at {lastChecked.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</small>
-      ) : null}
+      {(checking || statusError || (status?.ready && status.state === 'not-verified')) && (
+        <button className={`${styles.action} ${styles.status}`} type="button" disabled={busy || checking} onClick={checkStatus}>
+          {checking ? 'Checking…' : 'Check again'}
+        </button>
+      )}
       {modified ? <p>Save your changes before previewing or publishing.</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {draft && (

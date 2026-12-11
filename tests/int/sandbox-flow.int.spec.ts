@@ -68,7 +68,7 @@ describe('Crash Test draft and publish', () => {
     expect((await publish('stale-preview')).status).toBe(409)
     expect((await publish(draftRes.snapshot.revision)).status).toBe(202)
     expect(await (await view()).text()).toContain(draft.hero.headline)
-    expect(await (await status()).json()).toMatchObject({ state: 'publishing' })
+    expect(await (await status()).json()).toMatchObject({ state: 'publishing', elapsedMs: expect.any(Number) })
     state.live = draftRes.snapshot.revision
     expect(await (await status()).json()).toMatchObject({ state: 'live' })
   })

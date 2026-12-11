@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 
 vi.mock('@payloadcms/ui', () => ({
-  SaveButton: () => null,
+  SaveButton: (): null => null,
   useFormFields: () => 'crash-test-site',
   useFormModified: () => false,
 }))

@@ -57,6 +57,8 @@ const cloudflare =
     : await getCloudflareContext({ async: true })
 
 export default buildConfig({
+  // Cloudflare Workers supports at most 100,000 PBKDF2 iterations.
+  auth: { passwordHashIterations: 100000 },
   admin: {
     user: Users.slug,
     importMap: {

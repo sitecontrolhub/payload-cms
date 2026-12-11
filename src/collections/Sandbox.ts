@@ -33,6 +33,13 @@ export const Sites: CollectionConfig = {
     {
       name: 'businessHours',
       type: 'textarea',
+      // Preserve the old column without displaying it in the dashboard.
+      admin: { disabled: true },
+    },
+    {
+      name: 'phoneNumber',
+      label: 'Phone Number',
+      type: 'text',
       admin: { description: 'Pilot content only. Saving here does not update the Astro website yet.' },
     },
   ],

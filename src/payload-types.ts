@@ -194,10 +194,11 @@ export interface Site {
   name: string;
   slug: string;
   agency: number | Agency;
+  businessHours?: string | null;
   /**
    * Pilot content only. Saving here does not update the Astro website yet.
    */
-  businessHours?: string | null;
+  phoneNumber?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -343,6 +344,7 @@ export interface SitesSelect<T extends boolean = true> {
   slug?: T;
   agency?: T;
   businessHours?: T;
+  phoneNumber?: T;
   updatedAt?: T;
   createdAt?: T;
 }

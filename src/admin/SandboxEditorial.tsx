@@ -78,8 +78,9 @@ export function SandboxEditorial() {
     if (!draft || !applied || modified) return
     setBusy(true); setError('')
     try {
-      const result = await fetchJson<{ state: Status['state']; revision: string }>('/api/sandbox-publish', { revision: draft.revision })
+      const result = await fetchJson<{ state: Status['state']; revision: string; uncertain?: boolean }>('/api/sandbox-publish', { revision: draft.revision })
       setStatus({ ...result, ready: true })
+      if (result.uncertain) setError('Cloudflare has not confirmed the build yet. Check status before retrying.')
     } catch (e) { report(e); void getStatus() } finally { setBusy(false) }
   }
 

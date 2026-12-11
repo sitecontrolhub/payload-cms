@@ -85,8 +85,9 @@ const owner = (req: PayloadRequest) =>
 
 const checkLive = async () => {
   try {
+    // This Worker predates the fetch_redirect_error compatibility flag.
     const response = await fetch(siteUrl + '?cms-check=' + Date.now(), {
-      redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(8000),
+      redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(8000),
     })
     if (!response.ok) return null
     const html = await response.text()
@@ -149,18 +150,25 @@ export const sandboxEditorial: Endpoint[] = [
       })
       if (!saved) return reply({ error: 'Another publish just started. Refresh the status first.' }, 409)
       try {
-        const response = await fetch(hook, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000) })
-        if (response.status >= 400 && response.status < 500) {
-          await storage.put(storageKey, JSON.stringify(release), {
-            onlyIf: { etagMatches: saved.etag },
-          })
-          return reply({ error: 'Cloudflare did not start the build. The previous site remains live. You can retry.' }, 502)
+        const response = await fetch(hook, {
+          method: 'POST', redirect: 'manual',
+          headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000),
+        })
+        const receipt = object(await response.json().catch((): undefined => undefined))
+        const build = object(receipt.result)
+        const buildId = build.build_uuid
+        if (response.ok && receipt.success === true &&
+          typeof buildId === 'string' && /^[a-f0-9-]{36}$/i.test(buildId)) {
+          return reply({ state: 'publishing', revision: draft.revision, buildId }, 202)
         }
+        await storage.put(storageKey, JSON.stringify(release), {
+          onlyIf: { etagMatches: saved.etag },
+        })
+        return reply({ error: 'Cloudflare did not confirm a build (HTTP ' + response.status + '). The previous live version was not changed.' }, 502)
       } catch {
-        // A timeout does not prove Cloudflare rejected the request; do not start a duplicate build immediately.
+        // The request may have reached Cloudflare; retain the approved snapshot and expose uncertainty.
         return reply({ state: 'publishing', revision: draft.revision, uncertain: true }, 202)
       }
-      return reply({ state: 'publishing', revision: draft.revision }, 202)
     },
   },
 ]

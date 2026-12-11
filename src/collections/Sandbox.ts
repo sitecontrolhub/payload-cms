@@ -1,4 +1,5 @@
 import type { Access, CollectionConfig } from 'payload'
+import { sandboxHomepageFields } from './sandboxHomepageFields'
 
 // Pilot only. Replace this with persisted roles and per-site grants before inviting anyone.
 const pilotAdminOnly: Access = ({ req }) =>
@@ -40,7 +41,10 @@ export const Sites: CollectionConfig = {
       name: 'phoneNumber',
       label: 'Phone Number',
       type: 'text',
-      admin: { description: 'Pilot content only. Saving here does not update the Astro website yet.' },
+      validate: (value: string | null | undefined) =>
+        !value || /^\+?[\d ().-]*\d[\d ().-]*$/.test(value.trim()) || 'Enter a valid phone number.',
+      admin: { description: 'Saving does not update the website until the next Cloudflare build.' },
     },
+    ...sandboxHomepageFields,
   ],
 }

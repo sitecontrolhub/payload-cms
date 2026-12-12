@@ -2,7 +2,7 @@ export const homepageDefaults = {
   "page": {
     "title": "The National Dummy Safety Institute",
     "description": "A humorous crash-test-dummy landing page built for testing CMS updates.",
-    "skipLabel": "Skip to the dangerous part",
+    "skipLabel": "Skip to main content",
     "favicon": "/favicon.png"
   },
   "header": {

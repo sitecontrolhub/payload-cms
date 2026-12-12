@@ -7,7 +7,7 @@ const fieldLabels: Record<string, string> = { aria: 'Screen reader label', navAr
 // Search engines cut page titles and descriptions past these lengths.
 const pageLimits: Record<string, number> = { title: 60, description: 160 }
 const pageDescriptions: Record<string, string> = {
-  skipLabel: 'Hidden link that appears when a keyboard user presses Tab on the page. It jumps past the header to the main content.',
+  skipLabel: 'An accessibility link that stays hidden until someone presses the Tab key. It lets keyboard and screen reader users jump past the header and menu straight to the main content, instead of tabbing through every menu link first. Keep it plain and clear, like "Skip to main content", so people know where it takes them. Change it if the site is in another language, or if a more specific name fits the main content better (for example "Skip to services").',
 }
 const safeEmail = (value: string | null | undefined) =>
   (typeof value === 'string' && /^[^@\s?&#]+@[^@\s?&#]+$/.test(value)) || 'Enter a valid email address.'

@@ -32,7 +32,11 @@ export const sandboxHomepageFields: Field[] = [{
           type: 'upload',
           relationTo: 'media',
           label: name === 'favicon' ? 'Browser tab icon (favicon)' : 'Replacement image',
-          admin: { description: 'Leave empty to keep the original image.' },
+          admin: {
+            description: name === 'favicon'
+              ? 'Use a square image (same width and height), at least 48 x 48 pixels. A 192 x 192 pixel PNG with a simple, bold design stays sharp in browser tabs, phones and Google search results. Leave empty to keep the original icon.'
+              : 'Leave empty to keep the original image.',
+          },
           filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'image/x-icon', 'image/vnd.microsoft.icon'] } },
         }
       }

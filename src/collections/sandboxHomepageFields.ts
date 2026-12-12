@@ -4,6 +4,11 @@ import { homepageDefaults } from './sandboxHomepageDefaults'
 const label = (s: string) => s.replace(/([A-Z0-9])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
 const groupLabels: Record<string, string> = { page: 'Page settings', stats: 'Statistics', ticker: 'Status strip', contact: 'Contact section', buttonFeedback: 'Button messages' }
 const fieldLabels: Record<string, string> = { aria: 'Screen reader label', navAria: 'Navigation screen reader label', brandAria: 'Brand screen reader label', alt: 'Image description (alt text)', intro: 'Intro text', support: 'Text beside button', finePrint: 'Copyright / fine print' }
+// Search engines cut page titles and descriptions past these lengths.
+const pageLimits: Record<string, number> = { title: 60, description: 160 }
+const pageDescriptions: Record<string, string> = {
+  skipLabel: 'An accessibility link that stays hidden until someone presses the Tab key. It lets keyboard and screen reader users jump past the header and menu straight to the main content, instead of tabbing through every menu link first. Keep it plain and clear, like "Skip to main content", so people know where it takes them. Change it if the site is in another language, or if a more specific name fits the main content better (for example "Skip to services").',
+}
 const safeEmail = (value: string | null | undefined) =>
   (typeof value === 'string' && /^[^@\s?&#]+@[^@\s?&#]+$/.test(value)) || 'Enter a valid email address.'
 const safeLink = (value: string | null | undefined) => {
@@ -16,22 +21,39 @@ export const sandboxHomepageFields: Field[] = [{
   type: 'collapsible',
   label: 'Homepage content',
   admin: { condition: (data) => data?.slug === 'crash-test-site', initCollapsed: false },
-  fields: Object.entries(homepageDefaults).map(([name, fields]): Field => ({
+  fields: Object.entries(homepageDefaults).map(([group, fields]): Field => ({
     type: 'group',
-    name,
-    label: groupLabels[name] ?? label(name),
+    name: group,
+    label: groupLabels[group] ?? label(group),
     fields: Object.entries(fields).map(([name, defaultValue]): Field => {
       if (name === 'image' || name === 'favicon') {
         return {
           name,
           type: 'upload',
           relationTo: 'media',
-          label: name === 'favicon' ? 'Browser tab icon' : 'Replacement image',
-          admin: { description: 'Leave empty to keep the original image.' },
+          label: name === 'favicon' ? 'Browser tab icon (favicon)' : 'Replacement image',
+          admin: {
+            description: name === 'favicon'
+              ? 'Use a square image (same width and height), at least 48 x 48 pixels. A 192 x 192 pixel PNG with a simple, bold design stays sharp in browser tabs, phones and Google search results. Formats Google Search accepts: PNG (recommended), ICO, GIF or JPEG. WebP and AVIF show in browser tabs but not in Google results. Leave empty to keep the original icon.'
+              : 'Leave empty to keep the original image.',
+          },
           filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'image/x-icon', 'image/vnd.microsoft.icon'] } },
         }
       }
-      const opts = { name, label: fieldLabels[name] ?? label(name), defaultValue, maxLength: 4000 }
+      const limit = group === 'page' ? pageLimits[name] : undefined
+      const description = group === 'page' ? pageDescriptions[name] : undefined
+      const opts = {
+        name,
+        label: fieldLabels[name] ?? label(name),
+        defaultValue,
+        maxLength: 4000,
+        ...(limit || description ? {
+          admin: {
+            ...(description ? { description } : {}),
+            ...(limit ? { components: { afterInput: [{ path: '/admin/CharacterCount#CharacterCount', clientProps: { limit } }] } } : {}),
+          },
+        } : {}),
+      }
       return ['intro', 'support', 'body', 'text', 'caption', 'description', 'finePrint'].includes(name)
         ? { type: 'textarea', ...opts }
         : { type: 'text', ...opts, ...(name.endsWith('Link') ? { validate: safeLink } : name === 'email' ? { validate: safeEmail } : {}) }

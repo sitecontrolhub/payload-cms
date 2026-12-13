@@ -9,6 +9,17 @@ const pageLimits: Record<string, number> = { title: 60, description: 160 }
 const pageDescriptions: Record<string, string> = {
   skipLabel: 'An accessibility link that stays hidden until someone presses the Tab key. It lets keyboard and screen reader users jump past the header and menu straight to the main content, instead of tabbing through every menu link first. Keep it plain and clear, like "Skip to main content", so people know where it takes them. Change it if the site is in another language, or if a more specific name fits the main content better (for example "Skip to services").',
 }
+// Header labels that read better as a menu than as the template's internal names.
+const headerLabels: Record<string, string> = {
+  labLabel: 'Nav menu item 1', labLink: 'Nav menu item 1 link',
+  contactLabel: 'Nav menu item 2', contactLink: 'Nav menu item 2 link',
+  buttonLabel: 'Button Label (CTA)',
+}
+// Fixed values: kept in the data the site reads, but not offered for editing.
+const hiddenFields: Record<string, string[]> = { header: ['brandLink'] }
+const readOnlyFields: Record<string, Record<string, string>> = {
+  header: { navAria: 'Tells screen reader users this is the main menu. Set by the site template.' },
+}
 const safeEmail = (value: string | null | undefined) =>
   (typeof value === 'string' && /^[^@\s?&#]+@[^@\s?&#]+$/.test(value)) || 'Enter a valid email address.'
 const safeLink = (value: string | null | undefined) => {
@@ -42,14 +53,19 @@ export const sandboxHomepageFields: Field[] = [{
       }
       const limit = group === 'page' ? pageLimits[name] : undefined
       const description = group === 'page' ? pageDescriptions[name] : undefined
+      const hidden = hiddenFields[group]?.includes(name)
+      const readOnlyNote = readOnlyFields[group]?.[name]
+      const help = description ?? readOnlyNote
       const opts = {
         name,
-        label: fieldLabels[name] ?? label(name),
+        label: (group === 'header' ? headerLabels[name] : undefined) ?? fieldLabels[name] ?? label(name),
         defaultValue,
         maxLength: 4000,
-        ...(limit || description ? {
+        ...(limit || help || hidden || readOnlyNote ? {
           admin: {
-            ...(description ? { description } : {}),
+            ...(help ? { description: help } : {}),
+            ...(hidden ? { hidden: true } : {}),
+            ...(readOnlyNote ? { readOnly: true } : {}),
             ...(limit ? { components: { afterInput: [{ path: '/admin/CharacterCount#CharacterCount', clientProps: { limit } }] } } : {}),
           },
         } : {}),

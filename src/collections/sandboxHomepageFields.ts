@@ -37,6 +37,29 @@ export const sandboxHomepageFields: Field[] = [{
     name: group,
     label: groupLabels[group] ?? label(group),
     fields: Object.entries(fields).map(([name, defaultValue]): Field => {
+      if (name === 'showNameWithLogo') {
+        return {
+          name,
+          type: 'checkbox',
+          label: 'Show brand name next to logo',
+          defaultValue: false,
+          admin: {
+            description: 'Turn on when the logo is only a symbol and the name should appear beside it. Has no effect without a logo.',
+          },
+        }
+      }
+      if (name === 'logo') {
+        return {
+          name,
+          type: 'upload',
+          relationTo: 'media',
+          label: 'Logo',
+          admin: {
+            description: 'Optional. When added, the logo replaces the icon and brand name in the header; Brand Name still tells screen readers and search engines who the business is. Use a PNG with a transparent background, about 2x the size it appears (for example 400 x 120 pixels for a logo shown at 200 x 60). Leave empty to show the brand name instead.',
+          },
+          filterOptions: { mimeType: { in: ['image/png', 'image/webp', 'image/avif', 'image/jpeg'] } },
+        }
+      }
       if (name === 'image' || name === 'favicon') {
         return {
           name,

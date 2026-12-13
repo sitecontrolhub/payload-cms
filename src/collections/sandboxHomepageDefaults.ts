@@ -15,7 +15,9 @@ export const homepageDefaults = {
     "labLink": "#lab",
     "contactLabel": "Contact",
     "contactLink": "#contact",
-    "buttonLabel": "This is a button"
+    "buttonLabel": "This is a button",
+    "logo": "",
+    "showNameWithLogo": "false"
   },
   "hero": {
     "eyebrow": "Serving the accident-prone since roughly Tuesday",

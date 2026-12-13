@@ -50,7 +50,8 @@ async function readDraft(req: PayloadRequest): Promise<Snapshot | null> {
     const saved = object(site[group])
     return [group, Object.fromEntries(Object.entries(fields).map(([name, fallback]) => {
       const value = saved[name]
-      if (name === 'image' || name === 'favicon') {
+      if (name === 'showNameWithLogo') return [name, value === true ? 'true' : 'false']
+      if (name === 'image' || name === 'favicon' || name === 'logo') {
         const media = object(value)
         if (value == null) return [name, fallback]
         if (typeof media.mimeType !== 'string' || !images.has(media.mimeType) || typeof media.filename !== 'string') {

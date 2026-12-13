@@ -196,15 +196,18 @@ export interface Site {
   agency: number | Agency;
   businessHours?: string | null;
   /**
-   * Saving does not update the website until the next Cloudflare build.
+   * Save keeps this value private until you publish.
    */
   phoneNumber?: string | null;
   page?: {
     title?: string | null;
     description?: string | null;
+    /**
+     * An accessibility link that stays hidden until someone presses the Tab key. It lets keyboard and screen reader users jump past the header and menu straight to the main content, instead of tabbing through every menu link first. Keep it plain and clear, like "Skip to main content", so people know where it takes them. Change it if the site is in another language, or if a more specific name fits the main content better (for example "Skip to services").
+     */
     skipLabel?: string | null;
     /**
-     * Leave empty to keep the original image.
+     * Use a square image (same width and height), at least 48 x 48 pixels. A 192 x 192 pixel PNG with a simple, bold design stays sharp in browser tabs, phones and Google search results. Formats Google Search accepts: PNG (recommended), ICO, GIF or JPEG. WebP and AVIF show in browser tabs but not in Google results. Leave empty to keep the original icon.
      */
     favicon?: (number | null) | Media;
   };
@@ -213,12 +216,23 @@ export interface Site {
     brandName?: string | null;
     brandAria?: string | null;
     brandLink?: string | null;
+    /**
+     * Tells screen reader users this is the main menu. Set by the site template.
+     */
     navAria?: string | null;
     labLabel?: string | null;
     labLink?: string | null;
     contactLabel?: string | null;
     contactLink?: string | null;
     buttonLabel?: string | null;
+    /**
+     * Optional. When added, the logo replaces the icon and brand name in the header; Brand Name still tells screen readers and search engines who the business is. Use a PNG with a transparent background, about 2x the size it appears (for example 400 x 120 pixels for a logo shown at 200 x 60). Leave empty to show the brand name instead.
+     */
+    logo?: (number | null) | Media;
+    /**
+     * Turn on when the logo is only a symbol and the name should appear beside it. Has no effect without a logo.
+     */
+    showNameWithLogo?: boolean | null;
   };
   hero?: {
     eyebrow?: string | null;
@@ -481,6 +495,8 @@ export interface SitesSelect<T extends boolean = true> {
         contactLabel?: T;
         contactLink?: T;
         buttonLabel?: T;
+        logo?: T;
+        showNameWithLogo?: T;
       };
   hero?:
     | T
